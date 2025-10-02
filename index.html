@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT MCQ Practice with Live Score</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Base styles for the Question Tracker visibility */
+        #tracker-container { display: none; }
+        @media (min-width: 1024px) { #tracker-container { display: block !important; } }
+        
+        /* Helper class to visually lock options after a selection */
+        .option-locked { pointer-events: none; }
+        .question-btn {
+            display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+            border-radius: 0.5rem; font-weight: 600; transition: all 0.2s; transform: scale(1);
+        }
+        .question-btn:hover { transform: scale(1.1); }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
+
+    <div id="app-root">
+        </div>
+
+    <script>
+        // Mapping A, B, C, D to 0, 1, 2, 3
+        const OPTION_MAP = ['A', 'B', 'C', 'D'];
+
+        // 91 Questions Array with Correct Answers
+        const mcqQuestions = [
+            { id: 1, question: "Which IoT communication model is based on publisher, broker, and subscriber?", options: ["Push-Pull Model", "Publish-Subscribe Model", "Exclusive Pair Model", "REST API Model"], correct: 1 },
+            { id: 2, question: "Which HTTP method is used in REST to update data?", options: ["GET", "POST", "PUT", "DELETE"], correct: 2 },
+            { id: 3, question: "SOAP protocol in IoT is mainly known for what?", options: ["Lightweight communication", "Security and Reliability", "Real-time updates", "Low bandwidth usage"], correct: 1 },
+            { id: 4, question: "MQTT protocol works on which communication model?", options: ["Request-Response", "Publish-Subscribe", "Exclusive Pair", "Push-Pull"], correct: 1 },
+            { id: 5, question: "Which block in IoT Functional Blocks provides sensing and actuating capability?", options: ["Communication Block", "Management Block", "Identification Block", "Sensing and Actuation Block"], correct: 3 },
+            { id: 6, question: "What is the main benefit of Edge Storage?", options: ["High latency", "Bandwidth saving and Low latency", "High power consumption", "Expensive hardware"], correct: 1 },
+            { id: 7, question: "Which IoT Communication API supports full-duplex communication?", options: ["REST API", "WebSocket API", "SOAP", "CoAP"], correct: 1 },
+            { id: 8, question: "Which is a feature of TCP protocol?", options: ["Connectionless", "Ordered and Reliable delivery", "Low reliability", "Only broadcast communication"], correct: 1 },
+            { id: 9, question: "When is UDP protocol better to use?", options: ["Critical patient monitoring", "Online gaming and Live streaming", "Banking transactions", "File transfer"], correct: 1 },
+            { id: 10, question: "Why is IPv6 important in IoT?", options: ["Limited address space", "Unique address for every device", "High latency", "Only for mobile phones"], correct: 1 },
+            { id: 11, question: "6LoWPAN is used in IoT for what?", options: ["Heavy data transfer", "Lightweight IPv6 communication on low-power devices", "Security encryption", "Multimedia streaming"], correct: 1 },
+            { id: 12, question: "802.11 standard is used for which technology?", options: ["Wi-Fi", "Ethernet", "Zigbee", "WiMAX"], correct: 0 },
+            { id: 13, question: "What is the main feature of Exclusive Pair Communication model?", options: ["One-way communication", "Persistent bi-directional duplex connection", "Data only through broker", "Request-Response"], correct: 1 },
+            { id: 14, question: "Where is DDS protocol mainly used?", options: ["Smart Home Devices", "Mission-critical systems (defense, aerospace)", "Chat applications", "Small IoT sensors"], correct: 1 },
+            { id: 15, question: "CoAP protocol runs on which transport protocol?", options: ["TCP", "UDP", "Bluetooth", "Ethernet"], correct: 1 },
+            { id: 16, question: "RESTful services exchange data in which format?", options: ["Only Binary", "JSON or XML", "Audio", "Video"], correct: 1 },
+            { id: 17, question: "XMPP protocol mainly uses which format?", options: ["JSON", "XML", "Binary", "YAML"], correct: 1 },
+            { id: 18, question: "What is the main purpose of AMQP protocol?", options: ["Reliable message delivery with acknowledgements", "High-speed video streaming", "Simple request-response", "Only device identification"], correct: 0 },
+            { id: 19, question: "Which three components are part of IoT Logical Design?", options: ["Functional Blocks, Communication Models, Communication APIs", "Hardware, Software, Applications", "Sensors, Actuators, Cloud", "Data, Storage, Analysis"], correct: 0 },
+            { id: 20, question: "Why is WebSocket useful in IoT?", options: ["Stateless communication", "Real-time two-way communication", "One-way delayed updates", "Heavy overhead"], correct: 1 },
+            { id: 21, question: "The I/O interface of IoT devices is mainly for what?", options: ["Cloud storage", "Sensor connection", "Internet browsing", "Audio/Video chat"], correct: 1 },
+            { id: 22, question: "Why is Push-Pull model used in IoT?", options: ["Only one device communication", "Data buffer between producer and consumer", "High cost implementation", "Limited to Wi-Fi only"], correct: 1 },
+            { id: 23, question: "Which communication model is followed in REST API?", options: ["Request-Response", "Publish-Subscribe", "Exclusive Pair", "Push-Pull"], correct: 0 },
+            { id: 24, question: "Which interfaces are used to connect IoT devices?", options: ["Wired and Wireless interfaces", "Only wireless", "Only Bluetooth", "Only Audio-Video"], correct: 0 },
+            { id: 25, question: "What is the biggest advantage of MQTT?", options: ["High power usage", "Lightweight and Low bandwidth usage", "Complex implementation", "No scalability"], correct: 1 },
+            { id: 26, question: "Which is the main characteristic of IoT?", options: ["Connectivity", "Slow processing", "High cost only", "No scalability"], correct: 0 },
+            { id: 27, question: "What is the full form of IoT?", options: ["Internet of Technology", "Internet of Things", "Integration of Tools", "Internet of Telecommunication"], correct: 1 },
+            { id: 28, question: "In IoT conceptual framework, the main focus is on what?", options: ["Physical hardware only", "Interaction of devices, network, and applications", "Only cloud storage", "Only sensors"], correct: 1 },
+            { id: 29, question: "Physical design of IoT is related to what?", options: ["Devices and Communication interfaces", "Software applications", "Cloud platforms only", "Data visualization"], correct: 0 },
+            { id: 30, question: "Which architectural layer of IoT performs sensing and actuating?", options: ["Application layer", "Perception layer", "Network layer", "Business layer"], correct: 1 },
+            { id: 31, question: "Which three components are included in IoT logical design?", options: ["Functional blocks, Communication models, APIs", "Hardware, Cloud, Storage", "Sensors, Cameras, Applications", "Management, Cloud, Security"], correct: 0 },
+            { id: 32, question: "Which characteristic of IoT allows unique identification of devices?", options: ["Scalability", "Identity and Uniqueness", "Real-time data", "Security"], correct: 1 },
+            { id: 33, question: "Smart Home is an example of which IoT application?", options: ["Education", "Healthcare", "Home automation", "Transportation"], correct: 2 },
+            { id: 34, question: "In IoT architectural view, what is the role of the network layer?", options: ["Device identification", "Data transmission between devices and cloud", "Data visualization", "Business intelligence"], correct: 1 },
+            { id: 35, question: "What is the main objective of IoT mentioned in introduction?", options: ["Making devices smart by connecting to internet", "Devices को केवल offline control करना", "Devices को महंगा बनाना", "केवल storage बढ़ाना"], correct: 0 },
+            { id: 36, question: "Which IoT characteristic is important for low power consumption devices?", options: ["Energy efficiency", "High bandwidth", "Heavy architecture", "No security"], correct: 0 },
+            { id: 37, question: "How is IoT applied in healthcare?", options: ["Online gaming", "Patient monitoring devices", "File sharing", "Social networking"], correct: 1 },
+            { id: 38, question: "What is the function of the application layer in IoT architecture?", options: ["Data visualization and User interaction", "Sensor data collection", "Routing packets", "Device identification"], correct: 0 },
+            { id: 39, question: "Which IoT characteristic is related to scalability?", options: ["Large number of devices can be connected", "Only one device can connect", "Devices are offline", "No cloud support"], correct: 0 },
+            { id: 40, question: "Which part of IoT conceptual framework collects data from devices and sensors?", options: ["Perception layer", "Application layer", "Business layer", "Cloud layer"], correct: 0 },
+            { id: 41, question: "Which two key elements are included in physical design of IoT?", options: ["Devices and Communication protocols", "Cloud and Applications", "Data and Database", "User and Interfaces"], correct: 0 },
+            { id: 42, question: "Smart agriculture is an example of which IoT application?", options: ["Industrial IoT", "Education IoT", "Environmental monitoring", "Smart farming"], correct: 3 },
+            { id: 43, question: "Which architectural view provides services to the end-user?", options: ["Application layer", "Perception layer", "Network layer", "Device layer"], correct: 0 },
+            { id: 44, question: "Why is real-time data important in IoT characteristics?", options: ["Immediate decision making possible", "Increases cost", "Reduces connectivity", "Wastes storage"], correct: 0 },
+            { id: 45, question: "What is the main objective of IoT in smart city applications?", options: ["Better traffic and energy management", "Only online shopping", "Only healthcare support", "Only education improvement"], correct: 0 },
+            { id: 46, question: "Why are communication models used in IoT logical design?", options: ["To define how devices exchange data", "To increase storage", "To reduce security", "To visualize only"], correct: 0 },
+            { id: 47, question: "Which technology integration is highlighted in IoT introduction?", options: ["Sensors, Actuators, Networking", "Only Databases", "Only AI", "Only Storage devices"], correct: 0 },
+            { id: 48, question: "What is the function of the business layer in IoT architectural view?", options: ["Decision making and Business strategies", "Data transmission", "Device connectivity", "Hardware management"], correct: 0 },
+            { id: 49, question: "How is IoT applied in education?", options: ["Smart classrooms and digital attendance", "File download speed", "Video streaming apps", "Gaming platforms"], correct: 0 },
+            { id: 50, question: "Which IoT characteristic allows devices to be globally connected?", options: ["Connectivity", "Identity", "Scalability", "Security"], correct: 0 },
+            { id: 51, question: "What is the main purpose of M2M communication?", options: ["Human to Machine interaction", "Machine to Machine automatic data exchange", "Only cloud storage", "Only video streaming"], correct: 1 },
+            { id: 52, question: "What is the main advantage of SDN?", options: ["Hardware-based fixed control", "Centralized programmable control of network", "Limited scalability", "No flexibility"], correct: 1 },
+            { id: 53, question: "NFV (Network Function Virtualization) is based on what?", options: ["Dedicated hardware devices", "Virtualization of network functions on software", "Only storage devices", "Only mobile phones"], correct: 1 },
+            { id: 54, question: "What is the main objective of Data Storage-I in IoT?", options: ["Temporary and Local storage", "Permanent archival only", "Video processing", "Gaming support"], correct: 0 },
+            { id: 55, question: "What does Data Storage-II in IoT focus on?", options: ["Local data backup", "Scalable cloud storage and big data handling", "Only device ID", "Only battery saving"], correct: 1 },
+            { id: 56, question: "Which service is part of IoT Cloud Based Services-I?", options: ["Infrastructure as a Service (IaaS)", "Only gaming", "Offline storage", "Manual device control"], correct: 0 },
+            { id: 57, question: "What is the main example of IoT Cloud Based Services-II?", options: ["Software as a Service (SaaS)", "Only USB storage", "Simple Wi-Fi", "Manual server setup"], correct: 0 },
+            { id: 58, question: "Why is M2M communication used in IoT?", options: ["To allow devices to communicate without human involvement", "To reduce cloud usage", "To increase manual work", "To replace internet"], correct: 0 },
+            { id: 59, question: "What is the combined benefit of SDN and NFV in IoT?", options: ["Flexible and Scalable network management", "High cost and complexity", "Only temporary storage", "No programmability"], correct: 0 },
+            { id: 60, question: "What is the main objective of IoT Cloud services?", options: ["Provide storage, computing, and application support", "Only device identification", "Only gaming speed", "Only Wi-Fi connection"], correct: 0 },
+            { id: 61, question: "What does IoT stand for?", options: ["Internet of Tools", "Internet of Technology", "Internet of Things", "Internet of Telecommunication"], correct: 2 },
+            { id: 62, question: "Which is the correct definition of IoT?", options: ["Network of computers only", "Network of devices connected via internet", "Software development model", "Cloud service"], correct: 1 },
+            { id: 63, question: "Which of the following is NOT a characteristic of IoT?", options: ["Connectivity", "Intelligence", "Energy Consumption", "Limited Internet"], correct: 3 },
+            { id: 64, question: "IoT conceptual framework mainly focuses on?", options: ["Software engineering", "Hardware manufacturing", "Layers of IoT interaction", "Mobile application"], correct: 2 },
+            { id: 65, question: "Which is the most commonly used IoT communication protocol?", options: ["HTTP", "MQTT", "FTP", "SMTP"], correct: 1 },
+            { id: 66, question: "In IoT Architecture, which layer handles sensors and devices?", options: ["Application Layer", "Network Layer", "Perception Layer", "Transport Layer"], correct: 2 },
+            { id: 67, question: "Which of the following best describes Physical Design of IoT?", options: ["How IoT data is logically represented", "Actual hardware devices, sensors, actuators", "Software only", "None of the above"], correct: 1 },
+            { id: 68, question: "Logical design of IoT refers to?", options: ["Physical sensors", "Abstract representation of IoT functions", "Cloud hardware", "Mobile devices only"], correct: 1 },
+            { id: 69, question: "Which is an example of IoT application?", options: ["Smart Home", "Smart Agriculture", "Smart Healthcare", "All of the above"], correct: 3 },
+            { id: 70, question: "Which IoT characteristic allows devices to interact in real-time?", options: ["Connectivity", "Security", "Scalability", "Cloud storage"], correct: 0 },
+            { id: 71, question: "Which of the following is NOT a part of IoT conceptual framework?", options: ["Sensing Layer", "Network Layer", "Application Layer", "Operating System Layer"], correct: 3 },
+            { id: 72, question: "What is the role of IoT in education department?", options: ["Online exams using smart systems", "Smart classrooms with connected devices", "Student attendance through biometric sensors", "All of the above"], correct: 3 },
+            { id: 73, question: "Which of the following is an IoT view perspective?", options: ["Application view", "Network view", "Sensing view", "All of the above"], correct: 3 },
+            { id: 74, question: "Which protocol is considered lightweight for IoT communication?", options: ["HTTP", "CoAP", "SMTP", "FTP"], correct: 1 },
+            { id: 75, question: "IoT Architecture is usually divided into how many layers?", options: ["2", "3", "4", "5"], correct: 1 },
+            { id: 76, question: "Which layer of IoT architecture ensures data transmission?", options: ["Application Layer", "Perception Layer", "Network Layer", "Cloud Layer"], correct: 2 },
+            { id: 77, question: "Case studies in IoT are mainly used for?", options: ["Understanding real-world applications", "Theoretical knowledge only", "Removing sensors", "Hardware replacement"], correct: 0 },
+            { id: 78, question: "Which of the following is an IoT characteristic related to massive scale?", options: ["Intelligence", "Scalability", "Connectivity", "Diversity"], correct: 1 },
+            { id: 79, question: "Which is an IoT application in healthcare?", options: ["Patient monitoring devices", "Online gaming", "Stock market analysis", "Ticket booking"], correct: 0 },
+            { id: 80, question: "IoT logical design includes which of the following elements?", options: ["IoT protocols", "Data representation models", "Communication APIs", "All of the above"], correct: 3 },
+            { id: 81, question: "Which of the following devices is an example of IoT in daily life?", options: ["Smart Watch", "Traditional TV", "Typewriter", "DVD Player"], correct: 0 },
+            { id: 82, question: "In IoT framework, which layer is closest to end-users?", options: ["Application Layer", "Network Layer", "Perception Layer", "Device Layer"], correct: 0 },
+            { id: 83, question: "Which is NOT an application of IoT in education?", options: ["Smart Attendance", "Online Examination", "Intelligent Lighting in Classrooms", "Traditional Chalkboard"], correct: 3 },
+            { id: 84, question: "IoT characteristic 'Security' ensures?", options: ["Devices never consume power", "Data is protected and communication is safe", "Devices connect automatically without password", "None of the above"], correct: 1 },
+            { id: 85, question: "Which of the following represents IoT in smart cities?", options: ["Smart Traffic Lights", "Waste Management Systems", "Smart Parking", "All of the above"], correct: 3 },
+            { id: 86, question: "What is the full form of SDN?", options: ["Software Designed Network", "Software Defined Networking", "System Defined Networking", "Smart Data Network"], correct: 1 },
+            { id: 87, question: "What is the main purpose of NFV?", options: ["Hardware devices only", "Virtualize network functions", "Increase manual configuration", "Block network access"], correct: 1 },
+            { id: 88, question: "Which layer is part of SDN architecture?", options: ["Application Layer", "Control Layer", "Infrastructure Layer", "All of the above"], correct: 3 },
+            { id: 89, question: "Which is a main component of NFV architecture?", options: ["Virtual Network Functions (VNF)", "NFV Infrastructure (NFVI)", "NFV Orchestrator", "All of the above"], correct: 3 },
+            { id: 90, question: "What is the importance of data storage in IoT?", options: ["Data collection", "Data management", "Data analysis", "All of the above"], correct: 3 },
+            { id: 91, question: "Which data storage technique is useful for handling real-time IoT data?", options: ["Data warehouse", "Data lake", "Stream processing storage", "File system"], correct: 2 },
+        ];
+        
+        // --- State Variables ---
+        let currentQuestion = 0;
+        let answers = {}; // { questionIndex: selectedOptionIndex }
+        let timeRemaining = 60 * 60; 
+        let isRunning = false;
+        let showResults = false;
+        let showTracker = true;
+        let currentScore = 0; // New: Live Score Counter
+        let timerInterval = null;
+
+        const root = document.getElementById('app-root');
+
+        // --- Utility Functions ---
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function getQuestionStatus(idx) {
+            return answers.hasOwnProperty(idx) ? 'attempted' : 'not-attempted';
+        }
+
+        function calculateScore() {
+            let score = 0;
+            mcqQuestions.forEach((q, idx) => {
+                if (answers[idx] === q.correct) {
+                    score++;
+                }
+            });
+            return score;
+        }
+
+        function updateLiveScoreDisplay() {
+            const scoreDisplay = document.getElementById('live-score-value');
+            if (scoreDisplay) {
+                scoreDisplay.textContent = currentScore;
+            }
+        }
+
+        // --- Core UI Logic ---
+
+        function updateUI() {
+            if (showResults) {
+                renderResultsScreen();
+            } else {
+                renderMainScreen();
+            }
+            // Manually replace lucide icon tags with SVGs after rendering content
+            lucide.createIcons();
+            updateLiveScoreDisplay(); // Update score display after every render
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                if (timeRemaining > 0 && isRunning && !showResults) {
+                    timeRemaining--;
+                    const timeDisplay = document.getElementById('time-remaining-value');
+                    const clockIcon = document.getElementById('clock-icon');
+
+                    if (timeDisplay) {
+                        timeDisplay.textContent = formatTime(timeRemaining);
+                        const timeClasses = timeRemaining < 300 ? 'text-red-500' : 'text-gray-800';
+                        const iconClasses = timeRemaining < 300 ? 'text-red-500 animate-pulse' : 'text-blue-600';
+                        
+                        timeDisplay.className = `text-3xl font-bold ${timeClasses}`;
+                        clockIcon.className = `w-8 h-8 ${iconClasses}`;
+                    }
+                } else if (timeRemaining === 0 && isRunning) {
+                    window.handleSubmit(); // Auto submit
+                }
+            }, 1000);
+        }
+
+        // --- Event Handlers ---
+
+        window.handleAnswerClick = function(questionIndex, optionIndex) {
+            // 1. Check if already answered (instant feedback only allowed once per question)
+            if (answers.hasOwnProperty(questionIndex)) return;
+
+            if (!isRunning) {
+                isRunning = true;
+                startTimer();
+            }
+            
+            answers[questionIndex] = optionIndex;
+            
+            const q = mcqQuestions[questionIndex];
+            const isCorrect = optionIndex === q.correct;
+
+            // 2. Update the score LIVE
+            if (isCorrect) {
+                currentScore++;
+                updateLiveScoreDisplay();
+            }
+
+            // 3. Lock all buttons for the current question
+            document.querySelectorAll('.option-btn').forEach(btn => btn.classList.add('option-locked'));
+            
+            // 4. Apply immediate visual feedback (Red/Green)
+            const selectedBtn = document.getElementById(`option-btn-${optionIndex}`);
+            const selectedIcon = document.getElementById(`option-icon-${optionIndex}`);
+
+            // A. Mark the user's selected option
+            selectedBtn.classList.remove('border-blue-600', 'bg-blue-50', 'border-gray-200', 'bg-white', 'hover:border-blue-300');
+            selectedBtn.classList.add(...(isCorrect ? ['border-green-600', 'bg-green-100', 'shadow-md'] : ['border-red-600', 'bg-red-100', 'shadow-md']));
+            selectedIcon.innerHTML = `<i data-lucide="${isCorrect ? 'check' : 'x'}" class="w-4 h-4 text-white"></i>`;
+            selectedIcon.className = `w-6 h-6 rounded-full border-2 flex items-center justify-center ${isCorrect ? 'border-green-600 bg-green-600' : 'border-red-600 bg-red-600'}`;
+
+            // B. If wrong, highlight the correct option as well
+            if (!isCorrect) {
+                const correctBtn = document.getElementById(`option-btn-${q.correct}`);
+                const correctIcon = document.getElementById(`option-icon-${q.correct}`);
+
+                correctBtn.classList.add('border-green-600', 'bg-green-50', 'shadow-md');
+                correctIcon.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-white"></i>`;
+                correctIcon.className = 'w-6 h-6 rounded-full border-2 flex items-center justify-center border-green-600 bg-green-600';
+            }
+
+            // 5. Update the tracker and UI state after a short delay (so user can see the red/green)
+            setTimeout(() => {
+                updateUI(); 
+            }, 1000); 
+        }
+
+        window.setCurrentQuestion = function(idx) {
+            currentQuestion = idx;
+            updateUI();
+        }
+
+        window.toggleTracker = function() {
+            showTracker = !showTracker;
+            updateUI();
+        }
+
+        window.handleSubmit = function() {
+            showResults = true;
+            isRunning = false;
+            clearInterval(timerInterval);
+            updateUI();
+        }
+
+        window.handleReset = function() {
+            currentQuestion = 0;
+            answers = {};
+            timeRemaining = 60 * 60;
+            isRunning = false;
+            showResults = false;
+            currentScore = 0; // Reset score
+            if (timerInterval) clearInterval(timerInterval);
+            updateUI();
+        }
+        
+        // --- Rendering Functions ---
+
+        function getTrackerHTML() {
+            const buttonsHTML = mcqQuestions.map((_, idx) => {
+                let btnClass = 'bg-red-500 text-white hover:bg-red-600'; // Default: Not Attempted
+                if (currentQuestion === idx) {
+                    btnClass = 'bg-blue-600 text-white ring-2 ring-blue-300'; // Current
+                } else if (answers.hasOwnProperty(idx)) {
+                    btnClass = 'bg-green-500 text-white hover:bg-green-600'; // Attempted
+                }
+                
+                return `
+                    <button
+                        class="question-btn text-sm ${btnClass}"
+                        onclick="setCurrentQuestion(${idx})"
+                    >
+                        ${idx + 1}
+                    </button>
+                `;
+            }).join('');
+
+            const attemptedCount = Object.keys(answers).length;
+            const notAttemptedCount = mcqQuestions.length - attemptedCount;
+
+            return `
+                <div id="tracker-container" class="lg:col-span-1" style="display: ${showTracker ? 'block' : 'none'};">
+                    <div class="bg-white rounded-2xl shadow-xl p-6 sticky top-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <div class="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
+                            Question Tracker
+                        </h2>
+                        <div class="grid grid-cols-10 gap-2 mb-4">
+                            ${buttonsHTML}
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center gap-2">
+                                <div class="w-4 h-4 bg-green-500 rounded"></div>
+                                <span class="text-gray-700">Attempted: ${attemptedCount}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div class="w-4 h-4 bg-red-500 rounded"></div>
+                                <span class="text-gray-700">Not Attempted: ${notAttemptedCount}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMainScreen() {
+            const q = mcqQuestions[currentQuestion];
+            const isAnswered = answers.hasOwnProperty(currentQuestion);
+            const attemptedIcon = isAnswered ? 
+                '<i data-lucide="check-circle" class="w-6 h-6 text-green-500"></i>' : '';
+            
+            const optionsHTML = q.options.map((option, idx) => {
+                const isSelected = answers[currentQuestion] === idx;
+                
+                // Determine initial classes based on state
+                let buttonClass = 'border-gray-200 hover:border-blue-300 bg-white';
+                let iconClass = 'border-gray-300';
+                let textClass = 'text-gray-700';
+                let innerIcon = '';
+                let buttonDisabled = '';
+                
+                if (isAnswered) {
+                    buttonDisabled = 'option-locked';
+                    const isCorrect = idx === q.correct;
+                    if (isSelected) {
+                        buttonClass = isCorrect ? 'border-green-600 bg-green-100 shadow-md' : 'border-red-600 bg-red-100 shadow-md';
+                        iconClass = isCorrect ? 'border-green-600 bg-green-600' : 'border-red-600 bg-red-600';
+                        innerIcon = `<i data-lucide="${isCorrect ? 'check' : 'x'}" class="w-4 h-4 text-white"></i>`;
+                        textClass = isCorrect ? 'text-green-900' : 'text-red-900';
+                    } else if (isCorrect) {
+                        buttonClass = 'border-green-600 bg-green-50 shadow-md';
+                        iconClass = 'border-green-600 bg-green-600';
+                        innerIcon = `<i data-lucide="check" class="w-4 h-4 text-white"></i>`;
+                        textClass = 'text-green-900';
+                    }
+                } else if (isSelected) {
+                    buttonClass = 'border-blue-600 bg-blue-50 shadow-md';
+                    iconClass = 'border-blue-600 bg-blue-600';
+                    innerIcon = '<div class="w-3 h-3 bg-white rounded-full"></div>';
+                    textClass = 'text-blue-900';
+                }
+
+                return `
+                    <button
+                        id="option-btn-${idx}"
+                        onclick="handleAnswerClick(${currentQuestion}, ${idx})"
+                        class="option-btn w-full text-left p-4 rounded-xl border-2 transition-all duration-200 transform hover:scale-102 hover:shadow-lg ${buttonClass} ${buttonDisabled}"
+                    >
+                        <div class="flex items-center gap-3">
+                             <div class="text-gray-500 font-bold">${OPTION_MAP[idx]}.</div>
+                            <div id="option-icon-${idx}" class="w-6 h-6 rounded-full border-2 flex items-center justify-center ${iconClass}">
+                                ${innerIcon}
+                            </div>
+                            <span class="font-medium ${textClass}">
+                                ${option}
+                            </span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const nextButton = currentQuestion === mcqQuestions.length - 1 ? 
+                `<button onclick="handleSubmit()" class="px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-semibold hover:shadow-lg transform hover:scale-105 transition-all duration-200">
+                    Submit Test
+                </button>` : 
+                `<button onclick="setCurrentQuestion(Math.min(${mcqQuestions.length - 1}, ${currentQuestion} + 1))" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-semibold hover:shadow-lg transform hover:scale-105 transition-all duration-200">
+                    Next
+                </button>`;
+
+            const trackerColSpan = showTracker ? 'lg:col-span-3' : 'lg:col-span-4';
+
+            root.innerHTML = `
+                <div class="max-w-7xl mx-auto">
+                    <div class="text-center mb-6">
+                        <h1 class="text-5xl font-bold text-white mb-2 flex items-center justify-center gap-3">
+                            <i data-lucide="book-open" class="w-12 h-12"></i>
+                            IoT MCQ Practice
+                        </h1>
+                        <p class="text-blue-200 text-lg">Master Internet of Things Concepts (${mcqQuestions.length} Questions)</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        ${getTrackerHTML()}
+
+                        <div class="${trackerColSpan}">
+                            <div class="bg-white rounded-2xl shadow-xl p-4 mb-6">
+                                <div class="flex items-center justify-between">
+                                    
+                                    <div class="flex items-center gap-3">
+                                        <i data-lucide="award" class="w-8 h-8 text-yellow-500"></i>
+                                        <div>
+                                            <p class="text-sm text-gray-600">Current Score</p>
+                                            <p id="live-score-value" class="text-3xl font-bold text-yellow-600">
+                                                ${currentScore}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center gap-3">
+                                        <i id="clock-icon" data-lucide="clock" class="w-8 h-8 ${timeRemaining < 300 ? 'text-red-500 animate-pulse' : 'text-blue-600'}"></i>
+                                        <div>
+                                            <p class="text-sm text-gray-600">Time Remaining</p>
+                                            <p id="time-remaining-value" class="text-3xl font-bold ${timeRemaining < 300 ? 'text-red-500' : 'text-gray-800'}">
+                                                ${formatTime(timeRemaining)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onclick="toggleTracker()"
+                                        class="lg:hidden bg-purple-600 text-white px-4 py-2 rounded-lg"
+                                    >
+                                        ${showTracker ? 'Hide' : 'Show'} Tracker
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl shadow-xl p-8 mb-6 transform hover:shadow-2xl transition-shadow duration-300">
+                                <div class="flex items-center justify-between mb-6">
+                                    <span class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-4 py-2 rounded-full text-sm font-semibold">
+                                        Question ${currentQuestion + 1} of ${mcqQuestions.length}
+                                    </span>
+                                    ${attemptedIcon}
+                                </div>
+
+                                <h2 class="text-2xl font-bold text-gray-800 mb-6 leading-relaxed">
+                                    ${q.question}
+                                </h2>
+
+                                <div class="space-y-3">
+                                    ${optionsHTML}
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4 justify-between">
+                                <button
+                                    onclick="setCurrentQuestion(Math.max(0, ${currentQuestion} - 1))"
+                                    ${currentQuestion === 0 ? 'disabled' : ''}
+                                    class="px-6 py-3 bg-gray-600 text-white rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-700 transition-colors duration-200"
+                                >
+                                    Previous
+                                </button>
+                                ${nextButton}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderResultsScreen() {
+            const finalScore = calculateScore();
+            const percentage = ((finalScore / mcqQuestions.length) * 100).toFixed(1);
+
+            const detailedResults = mcqQuestions.map((q, idx) => {
+                const isCorrect = answers[idx] === q.correct;
+                const borderColor = isCorrect ? '#10b981' : '#ef4444';
+                const userAnswer = answers.hasOwnProperty(idx) ? q.options[answers[idx]] : 'Not attempted';
+                const correctAnswer = isCorrect ? '' : 
+                    `<p class="text-sm text-green-600 font-semibold">Correct answer: ${q.options[q.correct]}</p>`;
+
+                return `
+                    <div class="bg-gray-50 rounded-xl p-4 border-l-4" style="border-color: ${borderColor};">
+                        <p class="font-semibold text-gray-800 mb-2">Q${idx + 1}. ${q.question}</p>
+                        <p class="text-sm text-gray-600">Your answer: ${userAnswer}</p>
+                        ${correctAnswer}
+                    </div>
+                `;
+            }).join('');
+
+
+            root.innerHTML = `
+                <div class="max-w-4xl mx-auto">
+                    <div class="bg-white rounded-3xl shadow-2xl p-8 transform hover:scale-105 transition-transform duration-300">
+                        <div class="text-center">
+                            <i data-lucide="award" class="w-24 h-24 mx-auto text-yellow-500 mb-4 animate-bounce"></i>
+                            <h1 class="text-4xl font-bold text-gray-800 mb-4">Test Completed!</h1>
+                            <div class="bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-2xl p-8 mb-6">
+                                <p class="text-6xl font-bold mb-2">${finalScore}/${mcqQuestions.length}</p>
+                                <p class="text-2xl">Score: ${percentage}%</p>
+                            </div>
+                            
+                            <div class="space-y-4 text-left mb-6 max-h-96 overflow-y-auto p-4 border rounded-xl">
+                                ${detailedResults}
+                            </div>
+
+                            <button
+                                onclick="handleReset()"
+                                class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:shadow-lg transform hover:scale-105 transition-all duration-200 flex items-center gap-2 mx-auto"
+                            >
+                                <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                                Try Again
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Initialization ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateUI();
+        });
+
+        // Add a slight delay to ensure icons are created after first render
+        setTimeout(() => {
+            lucide.createIcons();
+        }, 100); 
+    </script>
+</body>
+</html>
