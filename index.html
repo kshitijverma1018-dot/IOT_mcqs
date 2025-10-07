@@ -27,11 +27,15 @@
     </div>
 
     <script>
+        // --- CONFIGURATION ---
+        const QUIZ_QUESTION_LIMIT = 40;
+        const QUIZ_TIME_MINUTES = 20;
+
         // Mapping A, B, C, D to 0, 1, 2, 3
         const OPTION_MAP = ['A', 'B', 'C', 'D'];
 
-        // 91 Questions Array with Correct Answers
-        const mcqQuestions = [
+        // 91 Questions Array (Master List - kept constant)
+        const MASTER_QUESTIONS = [
             { id: 1, question: "Which IoT communication model is based on publisher, broker, and subscriber?", options: ["Push-Pull Model", "Publish-Subscribe Model", "Exclusive Pair Model", "REST API Model"], correct: 1 },
             { id: 2, question: "Which HTTP method is used in REST to update data?", options: ["GET", "POST", "PUT", "DELETE"], correct: 2 },
             { id: 3, question: "SOAP protocol in IoT is mainly known for what?", options: ["Lightweight communication", "Security and Reliability", "Real-time updates", "Low bandwidth usage"], correct: 1 },
@@ -125,7 +129,12 @@
             { id: 91, question: "Which data storage technique is useful for handling real-time IoT data?", options: ["Data warehouse", "Data lake", "Stream processing storage", "File system"], correct: 2 },
         ];
         
-        // --- RANDOMIZATION FUNCTION (Fisher-Yates Shuffle) ---
+        // This array will hold the current set of 40 questions for the quiz
+        let mcqQuestions = [];
+
+        // --- RANDOMIZATION FUNCTIONS ---
+
+        // 1. Shuffles an array (Fisher-Yates)
         function shuffleArray(array) {
             for (let i = array.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
@@ -133,14 +142,44 @@
             }
         }
 
-        // --- Execute Shuffle on Load ---
-        shuffleArray(mcqQuestions);
+        // 2. Shuffles options and updates the correct index within a question object
+        function shuffleOptionsAndReindex(question) {
+            const correctOption = question.options[question.correct];
+            const options = question.options;
+            
+            // Fisher-Yates shuffle on options
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+
+            // Find the new index of the correct answer
+            question.correct = options.indexOf(correctOption);
+        }
+
+        // 3. Initializes the quiz by selecting and shuffling 40 random questions
+        function initializeQuizOrder() {
+            // Create a deep copy of the master list to avoid modifying the original data
+            const mutableQuestions = JSON.parse(JSON.stringify(MASTER_QUESTIONS));
+            
+            // 1. Randomize the full list
+            shuffleArray(mutableQuestions);
+
+            // 2. Select only the specified number of questions (e.g., 40)
+            mcqQuestions = mutableQuestions.slice(0, QUIZ_QUESTION_LIMIT); 
+
+            // 3. Randomize options within the selected questions
+            mcqQuestions.forEach(shuffleOptionsAndReindex); 
+        }
+
+        // --- Execute Initialization on Load ---
+        initializeQuizOrder();
         
         // --- State Variables ---
         let currentQuestion = 0;
-        let answers = {}; // { questionIndex: selectedOptionIndex }
-        // FIXED: Changed timer to 30 minutes (30 * 60 seconds)
-        let timeRemaining = 30 * 60; 
+        let answers = {}; // { questionIndex (0-39): selectedOptionIndex }
+        // FIXED: Set timer to 20 minutes (20 * 60 seconds)
+        let timeRemaining = QUIZ_TIME_MINUTES * 60; 
         let isRunning = false;
         let showResults = false;
         let showTracker = true;
@@ -155,10 +194,6 @@
             const mins = Math.floor(seconds / 60);
             const secs = seconds % 60;
             return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        function getQuestionStatus(idx) {
-            return answers.hasOwnProperty(idx) ? 'attempted' : 'not-attempted';
         }
 
         function calculateScore() {
@@ -186,9 +221,8 @@
             } else {
                 renderMainScreen();
             }
-            // Manually replace lucide icon tags with SVGs after rendering content
             lucide.createIcons();
-            updateLiveScoreDisplay(); // Update score display after every render
+            updateLiveScoreDisplay(); 
         }
 
         function startTimer() {
@@ -202,6 +236,7 @@
 
                     if (timeDisplay) {
                         timeDisplay.textContent = formatTime(timeRemaining);
+                        // Highlight timer when 5 minutes (300 seconds) remain
                         const timeClasses = timeRemaining < 300 ? 'text-red-500' : 'text-gray-800';
                         const iconClasses = timeRemaining < 300 ? 'text-red-500 animate-pulse' : 'text-blue-600';
                         
@@ -217,7 +252,6 @@
         // --- Event Handlers ---
 
         window.handleAnswerClick = function(questionIndex, optionIndex) {
-            // 1. Check if already answered (instant feedback only allowed once per question)
             if (answers.hasOwnProperty(questionIndex)) return;
 
             if (!isRunning) {
@@ -230,26 +264,21 @@
             const q = mcqQuestions[questionIndex];
             const isCorrect = optionIndex === q.correct;
 
-            // 2. Update the score LIVE
             if (isCorrect) {
                 currentScore++;
                 updateLiveScoreDisplay();
             }
 
-            // 3. Lock all buttons for the current question
             document.querySelectorAll('.option-btn').forEach(btn => btn.classList.add('option-locked'));
             
-            // 4. Apply immediate visual feedback (Red/Green)
             const selectedBtn = document.getElementById(`option-btn-${optionIndex}`);
             const selectedIcon = document.getElementById(`option-icon-${optionIndex}`);
 
-            // A. Mark the user's selected option
             selectedBtn.classList.remove('border-blue-600', 'bg-blue-50', 'border-gray-200', 'bg-white', 'hover:border-blue-300');
             selectedBtn.classList.add(...(isCorrect ? ['border-green-600', 'bg-green-100', 'shadow-md'] : ['border-red-600', 'bg-red-100', 'shadow-md']));
             selectedIcon.innerHTML = `<i data-lucide="${isCorrect ? 'check' : 'x'}" class="w-4 h-4 text-white"></i>`;
             selectedIcon.className = `w-6 h-6 rounded-full border-2 flex items-center justify-center ${isCorrect ? 'border-green-600 bg-green-600' : 'border-red-600 bg-red-600'}`;
 
-            // B. If wrong, highlight the correct option as well
             if (!isCorrect) {
                 const correctBtn = document.getElementById(`option-btn-${q.correct}`);
                 const correctIcon = document.getElementById(`option-icon-${q.correct}`);
@@ -259,7 +288,6 @@
                 correctIcon.className = 'w-6 h-6 rounded-full border-2 flex items-center justify-center border-green-600 bg-green-600';
             }
 
-            // 5. Update the tracker and UI state after a short delay (so user can see the red/green)
             setTimeout(() => {
                 updateUI(); 
             }, 1000); 
@@ -283,15 +311,15 @@
         }
 
         window.handleReset = function() {
-            // Re-shuffle the questions for a new, random test
-            shuffleArray(mcqQuestions); 
+            // Re-initialize to get a new set of 40 random questions with shuffled options
+            initializeQuizOrder(); 
             currentQuestion = 0;
             answers = {};
-            // FIXED: Reset timer to 30 minutes
-            timeRemaining = 30 * 60; 
+            // Reset timer to 20 minutes
+            timeRemaining = QUIZ_TIME_MINUTES * 60; 
             isRunning = false;
             showResults = false;
-            currentScore = 0; // Reset score
+            currentScore = 0; 
             if (timerInterval) clearInterval(timerInterval);
             updateUI();
         }
@@ -354,7 +382,6 @@
             const optionsHTML = q.options.map((option, idx) => {
                 const isSelected = answers[currentQuestion] === idx;
                 
-                // Determine initial classes based on state
                 let buttonClass = 'border-gray-200 hover:border-blue-300 bg-white';
                 let iconClass = 'border-gray-300';
                 let textClass = 'text-gray-700';
@@ -496,7 +523,8 @@
             const detailedResults = mcqQuestions.map((q, idx) => {
                 const isCorrect = answers[idx] === q.correct;
                 const borderColor = isCorrect ? '#10b981' : '#ef4444';
-                const userAnswer = answers.hasOwnProperty(idx) ? q.options[answers[idx]] : 'Not attempted';
+                const userAnswerIndex = answers[idx];
+                const userAnswer = answers.hasOwnProperty(idx) ? q.options[userAnswerIndex] : 'Not attempted';
                 const correctAnswer = isCorrect ? '' : 
                     `<p class="text-sm text-green-600 font-semibold">Correct answer: ${q.options[q.correct]}</p>`;
 
@@ -544,7 +572,6 @@
             updateUI();
         });
 
-        // Add a slight delay to ensure icons are created after first render
         setTimeout(() => {
             lucide.createIcons();
         }, 100); 
