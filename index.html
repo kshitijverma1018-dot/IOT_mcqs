@@ -24,7 +24,7 @@
 <body class="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
 
     <div id="app-root">
-        </div>
+    </div>
 
     <script>
         // Mapping A, B, C, D to 0, 1, 2, 3
@@ -125,14 +125,26 @@
             { id: 91, question: "Which data storage technique is useful for handling real-time IoT data?", options: ["Data warehouse", "Data lake", "Stream processing storage", "File system"], correct: 2 },
         ];
         
+        // --- RANDOMIZATION FUNCTION (Fisher-Yates Shuffle) ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // --- Execute Shuffle on Load ---
+        shuffleArray(mcqQuestions);
+        
         // --- State Variables ---
         let currentQuestion = 0;
         let answers = {}; // { questionIndex: selectedOptionIndex }
-        let timeRemaining = 60 * 60; 
+        // FIXED: Changed timer to 30 minutes (30 * 60 seconds)
+        let timeRemaining = 30 * 60; 
         let isRunning = false;
         let showResults = false;
         let showTracker = true;
-        let currentScore = 0; // New: Live Score Counter
+        let currentScore = 0; // Live Score Counter
         let timerInterval = null;
 
         const root = document.getElementById('app-root');
@@ -271,9 +283,12 @@
         }
 
         window.handleReset = function() {
+            // Re-shuffle the questions for a new, random test
+            shuffleArray(mcqQuestions); 
             currentQuestion = 0;
             answers = {};
-            timeRemaining = 60 * 60;
+            // FIXED: Reset timer to 30 minutes
+            timeRemaining = 30 * 60; 
             isRunning = false;
             showResults = false;
             currentScore = 0; // Reset score
@@ -535,4 +550,5 @@
         }, 100); 
     </script>
 </body>
+
 </html>
